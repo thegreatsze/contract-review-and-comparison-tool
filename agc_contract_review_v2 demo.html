@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AGC Contract Review Tool</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy:#0a1628;--navy-mid:#112240;--navy-light:#1d3461;
+  --gold:#c9a84c;--gold-light:#e8c97a;--gold-pale:#fdf6e3;
+  --red-flag:#c0392b;--red-pale:#fdf0ee;
+  --amber:#e67e22;--amber-pale:#fef9f0;
+  --green:#27ae60;--green-pale:#f0faf4;
+  --purple:#6a3fa0;--purple-pale:#f4f0fc;
+  --teal:#0d7a6a;--teal-pale:#eef8f6;
+  --slate:#f4f6f9;--border:#dde3ec;
+  --text:#1a1f2e;--text-mid:#4a5568;--text-soft:#8896a8;
+  --white:#ffffff;
+  --font-serif:'IBM Plex Serif',Georgia,serif;
+  --font-sans:'IBM Plex Sans',system-ui,sans-serif;
+  --font-mono:'IBM Plex Mono',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font-sans);background:var(--slate);color:var(--text);min-height:100vh;font-size:15px;line-height:1.6;}
+
+/* ── HEADER ── */
+.app-header{background:var(--navy);padding:0 32px;display:flex;align-items:center;justify-content:space-between;height:60px;border-bottom:2px solid var(--gold);position:sticky;top:0;z-index:100;}
+.header-brand{display:flex;align-items:center;gap:14px;}
+.header-crest{width:32px;height:32px;flex-shrink:0;}
+.header-title{font-family:var(--font-serif);font-size:17px;font-weight:600;color:var(--white);letter-spacing:0.02em;}
+.header-sub{font-size:11px;color:var(--gold-light);letter-spacing:0.12em;text-transform:uppercase;margin-top:1px;}
+.header-right{display:flex;align-items:center;gap:10px;}
+.header-badge{font-size:10px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--navy);background:var(--gold);padding:3px 10px;border-radius:2px;}
+
+/* ── MODE TABS (in header) ── */
+.mode-tabs{display:flex;gap:2px;background:rgba(255,255,255,0.08);border-radius:4px;padding:3px;}
+.mode-tab{padding:5px 14px;border:none;border-radius:3px;font-family:var(--font-sans);font-size:12px;font-weight:600;letter-spacing:0.04em;cursor:pointer;transition:all 0.15s;color:rgba(255,255,255,0.6);background:transparent;}
+.mode-tab.active{background:var(--gold);color:var(--navy);}
+.mode-tab:hover:not(.active){color:var(--white);}
+
+/* ── MAIN LAYOUT ── */
+.app-body{display:grid;grid-template-columns:420px 1fr;gap:0;min-height:calc(100vh - 60px);}
+
+/* ── LEFT PANEL ── */
+.left-panel{background:var(--white);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:60px;height:calc(100vh - 60px);overflow:hidden;}
+.panel-section{padding:18px 22px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.panel-section:last-child{border-bottom:none;}
+.section-label{font-size:10px;font-weight:600;letter-spacing:0.18em;text-transform:uppercase;color:var(--text-soft);margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* API Key */
+.api-input-wrap{position:relative;}
+.api-input{width:100%;font-family:var(--font-mono);font-size:12px;padding:9px 36px 9px 12px;border:1.5px solid var(--border);border-radius:4px;background:var(--slate);color:var(--text);outline:none;transition:border-color 0.2s;}
+.api-input:focus{border-color:var(--navy-light);}
+.api-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-soft);font-size:13px;padding:2px;}
+.api-hint{font-size:11px;color:var(--text-soft);margin-top:6px;}
+
+/* Type selector */
+.type-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.type-btn{padding:7px 8px;border:1.5px solid var(--border);border-radius:4px;background:var(--white);font-family:var(--font-sans);font-size:12px;font-weight:500;color:var(--text-mid);cursor:pointer;text-align:center;transition:all 0.15s;line-height:1.3;}
+.type-btn:hover{border-color:var(--navy-light);color:var(--navy);}
+.type-btn.active{border-color:var(--navy);background:var(--navy);color:var(--white);}
+
+/* Focus chips */
+.focus-grid{display:flex;flex-wrap:wrap;gap:5px;}
+.focus-chip{padding:4px 9px;border:1.5px solid var(--border);border-radius:20px;background:var(--white);font-size:11px;font-weight:500;color:var(--text-mid);cursor:pointer;transition:all 0.15s;user-select:none;}
+.focus-chip:hover{border-color:var(--gold);color:var(--text);}
+.focus-chip.active{border-color:var(--gold);background:var(--gold-pale);color:var(--navy);font-weight:600;}
+
+/* Contract textarea area */
+.contract-wrap{flex:1;display:flex;flex-direction:column;padding:14px 22px 18px;overflow:hidden;min-height:0;}
+.contract-label{font-size:10px;font-weight:600;letter-spacing:0.18em;text-transform:uppercase;color:var(--text-soft);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;}
+.char-count{font-family:var(--font-mono);font-size:10px;color:var(--text-soft);font-weight:400;letter-spacing:0;}
+.contract-textarea{flex:1;width:100%;font-family:var(--font-mono);font-size:12px;line-height:1.7;padding:10px 12px;border:1.5px solid var(--border);border-radius:4px;background:var(--slate);color:var(--text);resize:none;outline:none;transition:border-color 0.2s;min-height:100px;}
+.contract-textarea:focus{border-color:var(--navy-light);}
+.contract-textarea::placeholder{color:var(--text-soft);font-style:italic;}
+
+/* Compare mode: two panes */
+.compare-panes{flex:1;display:flex;flex-direction:column;gap:8px;min-height:0;}
+.compare-pane{flex:1;display:flex;flex-direction:column;min-height:0;}
+.compare-pane-label{font-size:10px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;padding:5px 10px;border-radius:3px 3px 0 0;margin-bottom:0;}
+.pane-a .compare-pane-label{background:var(--navy);color:var(--gold-light);}
+.pane-b .compare-pane-label{background:var(--teal);color:white;}
+.compare-textarea{flex:1;width:100%;font-family:var(--font-mono);font-size:11px;line-height:1.6;padding:9px 11px;border:1.5px solid var(--border);border-top:none;border-radius:0 0 4px 4px;background:var(--slate);color:var(--text);resize:none;outline:none;min-height:80px;}
+.compare-textarea:focus{border-color:var(--navy-light);}
+.compare-textarea::placeholder{color:var(--text-soft);font-style:italic;}
+
+/* Analyse button */
+.analyse-btn{margin-top:10px;width:100%;padding:12px 20px;background:var(--navy);color:var(--white);border:none;border-radius:4px;font-family:var(--font-sans);font-size:14px;font-weight:600;letter-spacing:0.04em;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:8px;position:relative;overflow:hidden;flex-shrink:0;}
+.analyse-btn::before{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--gold);}
+.analyse-btn:hover{background:var(--navy-light);}
+.analyse-btn:disabled{background:#8896a8;cursor:not-allowed;}
+.analyse-btn:disabled::before{display:none;}
+.analyse-btn.compare-mode{background:var(--teal);}
+.analyse-btn.compare-mode::before{background:var(--gold);}
+.analyse-btn.compare-mode:hover{background:var(--navy);}
+
+/* ── RIGHT PANEL ── */
+.right-panel{padding:28px 36px;overflow-y:auto;min-height:calc(100vh - 60px);}
+
+/* Empty state */
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:500px;text-align:center;color:var(--text-soft);gap:16px;}
+.empty-icon{width:64px;height:64px;opacity:0.25;}
+.empty-title{font-family:var(--font-serif);font-size:20px;color:var(--text-mid);}
+.empty-sub{font-size:14px;max-width:360px;line-height:1.7;}
+.empty-frameworks{margin-top:16px;padding:14px 20px;background:var(--gold-pale);border:1px solid var(--gold);border-radius:4px;font-size:13px;color:var(--text-mid);max-width:440px;line-height:1.7;}
+
+/* Loading */
+.loading-state{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:500px;gap:20px;}
+.loading-state.active{display:flex;}
+.spinner{width:44px;height:44px;border:3px solid var(--border);border-top-color:var(--navy);border-radius:50%;animation:spin 0.8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-title{font-family:var(--font-serif);font-size:18px;color:var(--text);}
+.loading-steps{display:flex;flex-direction:column;gap:8px;align-items:center;}
+.loading-step{font-size:13px;color:var(--text-soft);display:flex;align-items:center;gap:8px;transition:all 0.4s;}
+.loading-step.done{color:var(--green);}
+.loading-step .dot{width:6px;height:6px;border-radius:50%;background:var(--border);transition:background 0.4s;flex-shrink:0;}
+.loading-step.done .dot{background:var(--green);}
+.loading-step.active .dot{background:var(--navy);animation:pulse 0.8s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+
+/* ── REPORT ── */
+.report{display:none;}
+.report.active{display:block;}
+
+/* Report header */
+.report-header{background:var(--navy);border-radius:6px 6px 0 0;padding:18px 24px;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;}
+.report-title{font-family:var(--font-serif);font-size:20px;font-weight:600;color:var(--white);}
+.report-meta{font-size:12px;color:rgba(255,255,255,0.55);margin-top:4px;font-family:var(--font-mono);}
+.report-actions{display:flex;gap:8px;flex-shrink:0;}
+.action-btn{padding:6px 13px;border:1.5px solid rgba(255,255,255,0.25);border-radius:3px;background:transparent;color:rgba(255,255,255,0.8);font-family:var(--font-sans);font-size:12px;font-weight:500;cursor:pointer;transition:all 0.15s;white-space:nowrap;}
+.action-btn:hover{border-color:var(--gold);color:var(--gold-light);}
+
+/* Summary bar */
+.summary-bar{background:var(--navy-mid);padding:12px 24px;display:flex;gap:22px;flex-wrap:wrap;border-bottom:2px solid var(--gold);}
+.summary-stat{display:flex;align-items:center;gap:7px;}
+.stat-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.stat-dot.high{background:var(--red-flag);}
+.stat-dot.medium{background:var(--amber);}
+.stat-dot.low{background:var(--green);}
+.stat-dot.info{background:var(--text-soft);}
+.stat-label{font-size:12px;color:rgba(255,255,255,0.65);}
+.stat-count{font-family:var(--font-mono);font-size:13px;font-weight:600;color:var(--white);}
+
+/* Exec summary */
+.exec-summary{background:var(--gold-pale);border:1.5px solid var(--gold);padding:16px 24px;border-top:none;}
+.exec-summary-label{font-size:10px;font-weight:600;letter-spacing:0.2em;text-transform:uppercase;color:#8a6010;margin-bottom:7px;}
+.exec-summary-text{font-family:var(--font-serif);font-size:15px;line-height:1.75;color:var(--text);}
+
+/* Clauses */
+.clauses-container{background:var(--white);border:1px solid var(--border);border-top:none;border-radius:0 0 6px 6px;}
+.clause-block{border-bottom:1px solid var(--border);overflow:hidden;}
+.clause-block:last-child{border-bottom:none;}
+.clause-header{display:flex;align-items:center;gap:12px;padding:13px 20px;cursor:pointer;user-select:none;transition:background 0.15s;}
+.clause-header:hover{background:var(--slate);}
+.risk-badge{flex-shrink:0;font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;padding:3px 8px;border-radius:3px;min-width:60px;text-align:center;}
+.risk-badge.HIGH{background:var(--red-flag);color:white;}
+.risk-badge.MEDIUM{background:var(--amber);color:white;}
+.risk-badge.LOW{background:var(--green);color:white;}
+.risk-badge.INFO{background:var(--border);color:var(--text-mid);}
+.risk-badge.OK{background:var(--green-pale);color:var(--green);border:1px solid var(--green);}
+.clause-title{flex:1;font-family:var(--font-serif);font-size:15px;font-weight:600;color:var(--text);}
+.clause-excerpt{font-size:12px;color:var(--text-soft);font-family:var(--font-mono);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.clause-chevron{flex-shrink:0;color:var(--text-soft);transition:transform 0.2s;font-size:12px;}
+.clause-block.open .clause-chevron{transform:rotate(90deg);}
+.clause-body{display:none;padding:0 20px 18px;border-top:1px solid var(--border);background:var(--white);}
+.clause-block.open .clause-body{display:block;}
+
+/* Flag banners */
+.red-flag-banner{background:var(--red-pale);border-left:4px solid var(--red-flag);padding:9px 13px;margin:12px 0 10px;border-radius:0 4px 4px 0;display:flex;align-items:flex-start;gap:9px;}
+.red-flag-banner .flag-icon{font-size:14px;flex-shrink:0;margin-top:1px;}
+.red-flag-banner .flag-text{font-size:13px;font-weight:600;color:var(--red-flag);line-height:1.5;}
+.amber-banner{background:var(--amber-pale);border-left:4px solid var(--amber);padding:9px 13px;margin:12px 0 10px;border-radius:0 4px 4px 0;display:flex;align-items:flex-start;gap:9px;}
+.amber-banner .flag-icon{font-size:14px;flex-shrink:0;margin-top:1px;}
+.amber-banner .flag-text{font-size:13px;font-weight:600;color:#8a4a00;line-height:1.5;}
+
+/* Original text */
+.clause-original-label{font-size:10px;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;color:var(--text-soft);margin-bottom:5px;}
+.clause-original{background:var(--slate);border:1px solid var(--border);border-radius:4px;padding:10px 12px;margin:10px 0;font-family:var(--font-mono);font-size:12px;line-height:1.7;color:var(--text-mid);white-space:pre-wrap;max-height:160px;overflow-y:auto;}
+
+/* Analysis grid */
+.analysis-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;}
+.analysis-card{background:var(--slate);border-radius:4px;padding:11px 13px;}
+.analysis-card-label{font-size:10px;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;color:var(--text-soft);margin-bottom:5px;}
+.analysis-card-text{font-size:13px;line-height:1.65;color:var(--text);}
+
+/* Recommendation */
+.recommendation-box{background:#f0f4ff;border:1.5px solid #b0c0e8;border-radius:4px;padding:11px 13px;margin-top:10px;}
+.recommendation-label{font-size:10px;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;color:#3a56a0;margin-bottom:5px;}
+.recommendation-text{font-size:13px;line-height:1.65;color:var(--text);}
+
+/* ── REDLINE BOX (NEW) ── */
+.redline-box{background:#f8fff8;border:1.5px solid var(--green);border-radius:4px;padding:11px 13px;margin-top:10px;position:relative;}
+.redline-label{font-size:10px;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;color:var(--green);margin-bottom:5px;display:flex;align-items:center;gap:6px;}
+.redline-label::before{content:'✎';font-size:13px;}
+.redline-text{font-family:var(--font-mono);font-size:12px;line-height:1.75;color:var(--text);white-space:pre-wrap;}
+.redline-copy-btn{position:absolute;top:10px;right:10px;padding:3px 9px;border:1px solid var(--green);border-radius:3px;background:transparent;font-size:10px;font-weight:600;color:var(--green);cursor:pointer;transition:all 0.15s;letter-spacing:0.08em;text-transform:uppercase;}
+.redline-copy-btn:hover{background:var(--green);color:white;}
+.redline-note{font-size:11px;color:var(--text-soft);margin-top:6px;font-style:italic;}
+
+/* Ref tags */
+.ref-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px;}
+.ref-tag{font-size:10px;font-weight:600;letter-spacing:0.08em;padding:2px 8px;border-radius:10px;border:1px solid;}
+.ref-tag.gcc{border-color:#7a4a8a;color:#7a4a8a;background:#f8f0fc;}
+.ref-tag.wog{border-color:#1a5fa8;color:#1a5fa8;background:#eef4fb;}
+.ref-tag.govtech{border-color:#0a7a6a;color:#0a7a6a;background:#eef8f6;}
+.ref-tag.statute{border-color:#8a4a00;color:#8a4a00;background:#fef4e8;}
+.ref-tag.case{border-color:#4a4a8a;color:#4a4a8a;background:#f0f0f8;}
+
+/* Overall rec */
+.overall-rec{background:var(--navy);border-radius:4px;padding:18px 24px;margin-top:16px;color:var(--white);}
+.overall-rec-label{font-size:10px;font-weight:600;letter-spacing:0.2em;text-transform:uppercase;color:var(--gold-light);margin-bottom:7px;}
+.overall-rec-text{font-family:var(--font-serif);font-size:15px;line-height:1.8;color:rgba(255,255,255,0.9);}
+
+/* Disclaimer */
+.disclaimer{margin-top:18px;padding:12px 16px;background:var(--slate);border:1px solid var(--border);border-radius:4px;font-size:11px;color:var(--text-soft);line-height:1.6;display:flex;gap:8px;align-items:flex-start;}
+
+/* ── COMPARISON REPORT STYLES (NEW) ── */
+.compare-report-header{background:linear-gradient(135deg,var(--navy),var(--teal));border-radius:6px 6px 0 0;padding:18px 24px;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;}
+.compare-versions{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--border);border-top:none;border-radius:0;overflow:hidden;margin-bottom:0;}
+.compare-version-header{padding:10px 18px;font-size:11px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;}
+.ver-a-header{background:var(--navy);color:var(--gold-light);}
+.ver-b-header{background:var(--teal);color:white;border-left:1px solid rgba(255,255,255,0.2);}
+
+/* Diff clause block */
+.diff-block{border-bottom:1px solid var(--border);overflow:hidden;}
+.diff-block:last-child{border-bottom:none;}
+.diff-header{display:flex;align-items:center;gap:12px;padding:12px 20px;cursor:pointer;user-select:none;transition:background 0.15s;}
+.diff-header:hover{background:var(--slate);}
+.diff-type-badge{flex-shrink:0;font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;padding:3px 8px;border-radius:3px;min-width:80px;text-align:center;}
+.diff-type-badge.CHANGED{background:#e67e22;color:white;}
+.diff-type-badge.ADDED{background:var(--green);color:white;}
+.diff-type-badge.REMOVED{background:var(--red-flag);color:white;}
+.diff-type-badge.UNCHANGED{background:var(--border);color:var(--text-mid);}
+.diff-risk-badge{flex-shrink:0;font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;padding:3px 8px;border-radius:3px;min-width:60px;text-align:center;}
+.diff-risk-badge.BETTER{background:var(--green-pale);color:var(--green);border:1px solid var(--green);}
+.diff-risk-badge.WORSE{background:var(--red-pale);color:var(--red-flag);border:1px solid var(--red-flag);}
+.diff-risk-badge.NEUTRAL{background:var(--slate);color:var(--text-soft);border:1px solid var(--border);}
+
+.diff-body{display:none;padding:0 20px 16px;border-top:1px solid var(--border);background:var(--white);}
+.diff-block.open .diff-body{display:block;}
+.diff-block.open .clause-chevron{transform:rotate(90deg);}
+
+.diff-panes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;}
+.diff-pane{border-radius:4px;padding:11px 13px;}
+.diff-pane.ver-a{background:#f0f4ff;border:1.5px solid #b0c0e8;}
+.diff-pane.ver-b{background:#eef8f6;border:1.5px solid #80c8b8;}
+.diff-pane-label{font-size:10px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;margin-bottom:6px;}
+.diff-pane.ver-a .diff-pane-label{color:#3a56a0;}
+.diff-pane.ver-b .diff-pane-label{color:var(--teal);}
+.diff-pane-text{font-family:var(--font-mono);font-size:11.5px;line-height:1.7;color:var(--text);white-space:pre-wrap;}
+
+.diff-analysis{background:var(--slate);border-radius:4px;padding:11px 13px;margin-top:10px;}
+.diff-analysis-label{font-size:10px;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;color:var(--text-soft);margin-bottom:5px;}
+.diff-analysis-text{font-size:13px;line-height:1.65;color:var(--text);}
+
+.diff-summary-banner{padding:14px 20px;background:var(--gold-pale);border-bottom:1px solid var(--gold);}
+.diff-summary-label{font-size:10px;font-weight:600;letter-spacing:0.2em;text-transform:uppercase;color:#8a6010;margin-bottom:6px;}
+.diff-summary-text{font-family:var(--font-serif);font-size:15px;line-height:1.75;color:var(--text);}
+.diff-stat-row{display:flex;gap:16px;flex-wrap:wrap;padding:10px 20px;background:rgba(255,255,255,0.6);border-bottom:1px solid var(--border);}
+.diff-stat{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-mid);}
+.diff-stat strong{font-family:var(--font-mono);font-size:13px;}
+
+/* ── PANEL MODE SWITCHING ── */
+.panel-mode{display:none;}
+.panel-mode.active{display:flex;flex-direction:column;flex:1;overflow:hidden;min-height:0;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .app-body{grid-template-columns:1fr;}
+  .left-panel{position:static;height:auto;}
+  .right-panel{padding:20px 16px;}
+  .analysis-grid{grid-template-columns:1fr;}
+  .diff-panes{grid-template-columns:1fr;}
+  .clause-excerpt{display:none;}
+  .mode-tabs{display:none;}
+}
+
+/* ── DEMO BANNER ── */
+.demo-banner{background:linear-gradient(90deg,#7a3fa0,#1a5fa8);color:white;padding:8px 16px;font-size:12px;font-weight:600;letter-spacing:0.06em;display:flex;align-items:center;gap:8px;border-radius:4px;margin-top:8px;cursor:pointer;transition:opacity 0.2s;border:none;width:100%;justify-content:center;}
+.demo-banner:hover{opacity:0.85;}
+.demo-banner .demo-tag{background:rgba(255,255,255,0.25);padding:2px 7px;border-radius:10px;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;}
+.demo-active-bar{background:linear-gradient(90deg,#7a3fa0,#1a5fa8);color:white;padding:6px 16px;font-size:11px;font-weight:600;letter-spacing:0.08em;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,0.15);}
+.demo-active-bar button{background:rgba(255,255,255,0.2);border:none;color:white;font-size:10px;font-weight:700;padding:3px 9px;border-radius:10px;cursor:pointer;letter-spacing:0.08em;}
+.demo-active-bar button:hover{background:rgba(255,255,255,0.35);}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+::-webkit-scrollbar-thumb:hover{background:var(--text-soft);}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="app-header">
+  <div class="header-brand">
+    <svg class="header-crest" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="16" cy="16" r="15" fill="#c9a84c" opacity="0.15"/>
+      <circle cx="16" cy="16" r="15" fill="none" stroke="#c9a84c" stroke-width="1"/>
+      <ellipse cx="16" cy="14" rx="7" ry="7.5" fill="#c9a84c"/>
+      <ellipse cx="16" cy="11" rx="5" ry="4" fill="#c9a84c"/>
+      <circle cx="10" cy="12" r="3.5" fill="#c9a84c"/>
+      <circle cx="22" cy="12" r="3.5" fill="#c9a84c"/>
+      <circle cx="16" cy="8" r="3" fill="#c9a84c"/>
+      <circle cx="11" cy="9" r="2.5" fill="#c9a84c"/>
+      <circle cx="21" cy="9" r="2.5" fill="#c9a84c"/>
+      <ellipse cx="16" cy="14" rx="5" ry="5.5" fill="#e8c97a"/>
+      <circle cx="13.5" cy="13" r="1.2" fill="#0a1628"/>
+      <circle cx="18.5" cy="13" r="1.2" fill="#0a1628"/>
+      <path d="M14 16.5 Q16 18 18 16.5" stroke="#0a1628" stroke-width="0.8" fill="none"/>
+      <path d="M11 9 L12 6 L14 8 L16 5 L18 8 L20 6 L21 9" stroke="#c9a84c" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+      <text x="16" y="28" text-anchor="middle" font-size="7" fill="#c9a84c">★ ★ ★</text>
+    </svg>
+    <div>
+      <div class="header-title">AGC Contract Review Tool</div>
+      <div class="header-sub">Attorney-General's Chambers · Singapore</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tab-review" onclick="switchMode('review')">⚖ Review</button>
+      <button class="mode-tab" id="tab-compare" onclick="switchMode('compare')">⇄ Compare Versions</button>
+    </div>
+    <div class="header-badge">PROTOTYPE v0.2</div>
+  </div>
+</header>
+
+<!-- BODY -->
+<div class="app-body">
+
+  <!-- LEFT PANEL -->
+  <aside class="left-panel">
+
+    <!-- API Key (shared across modes) -->
+    <div class="panel-section">
+      <div class="section-label">Anthropic API Key</div>
+      <div class="api-input-wrap">
+        <input type="password" class="api-input" id="apiKey" placeholder="sk-ant-api03-..." autocomplete="off">
+        <button class="api-toggle" onclick="toggleApiVisibility()" id="apiToggle" title="Show/hide key">👁</button>
+      </div>
+      <div class="api-hint">Used only in this browser session. Never stored or transmitted elsewhere.</div>
+      <div style="margin-top:10px;display:flex;flex-direction:column;gap:5px;">
+        <button class="demo-banner" onclick="runDemo('review')">
+          <span class="demo-tag">DEMO</span> Run Sample Contract Review
+        </button>
+        <button class="demo-banner" onclick="runDemo('compare')" style="background:linear-gradient(90deg,#0d7a6a,#1a5fa8);">
+          <span class="demo-tag">DEMO</span> Run Sample Version Comparison
+        </button>
+      </div>
+    </div>
+
+    <!-- REVIEW MODE PANEL -->
+    <div class="panel-mode active" id="panel-review">
+      <!-- Contract Type -->
+      <div class="panel-section">
+        <div class="section-label">Contract Type</div>
+        <div class="type-grid">
+          <button class="type-btn active" data-type="Government Procurement" onclick="selectType(this)">Govt Procurement</button>
+          <button class="type-btn" data-type="IT / Technology Services" onclick="selectType(this)">IT / Tech Services</button>
+          <button class="type-btn" data-type="Professional Services" onclick="selectType(this)">Professional Services</button>
+          <button class="type-btn" data-type="Works Contract" onclick="selectType(this)">Works Contract</button>
+          <button class="type-btn" data-type="Lease / Licence" onclick="selectType(this)">Lease / Licence</button>
+          <button class="type-btn" data-type="Other" onclick="selectType(this)">Other / Unknown</button>
+        </div>
+      </div>
+      <!-- Focus Areas -->
+      <div class="panel-section">
+        <div class="section-label">Focus Areas</div>
+        <div class="focus-grid">
+          <span class="focus-chip active" onclick="toggleFocus(this)">Liability &amp; Indemnity</span>
+          <span class="focus-chip active" onclick="toggleFocus(this)">IP Ownership</span>
+          <span class="focus-chip active" onclick="toggleFocus(this)">Termination Rights</span>
+          <span class="focus-chip active" onclick="toggleFocus(this)">Payment Terms</span>
+          <span class="focus-chip active" onclick="toggleFocus(this)">Dispute Resolution</span>
+          <span class="focus-chip" onclick="toggleFocus(this)">Data Protection</span>
+          <span class="focus-chip" onclick="toggleFocus(this)">Confidentiality</span>
+          <span class="focus-chip" onclick="toggleFocus(this)">Force Majeure</span>
+          <span class="focus-chip" onclick="toggleFocus(this)">Warranties</span>
+          <span class="focus-chip" onclick="toggleFocus(this)">Governing Law</span>
+        </div>
+      </div>
+      <!-- Contract Text -->
+      <div class="contract-wrap">
+        <div class="contract-label">
+          <span>Contract Text</span>
+          <span class="char-count" id="charCount">0 characters</span>
+        </div>
+        <textarea class="contract-textarea" id="contractText"
+          placeholder="Paste the full contract or specific clauses here.&#10;&#10;Tip: paste directly from Word — formatting strips cleanly."
+          oninput="updateCharCount()" spellcheck="false"></textarea>
+        <button class="analyse-btn" id="analyseBtn" onclick="analyseContract()">
+          <span id="btnIcon">⚖</span>
+          <span id="btnText">Analyse Contract</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- COMPARE MODE PANEL -->
+    <div class="panel-mode" id="panel-compare">
+      <div class="panel-section" style="flex-shrink:0;">
+        <div class="section-label">Contract Type</div>
+        <div class="type-grid">
+          <button class="type-btn active" data-type="Government Procurement" onclick="selectTypeCompare(this)">Govt Procurement</button>
+          <button class="type-btn" data-type="IT / Technology Services" onclick="selectTypeCompare(this)">IT / Tech Services</button>
+          <button class="type-btn" data-type="Professional Services" onclick="selectTypeCompare(this)">Professional Services</button>
+          <button class="type-btn" data-type="Works Contract" onclick="selectTypeCompare(this)">Works Contract</button>
+          <button class="type-btn" data-type="Lease / Licence" onclick="selectTypeCompare(this)">Lease / Licence</button>
+          <button class="type-btn" data-type="Other" onclick="selectTypeCompare(this)">Other / Unknown</button>
+        </div>
+      </div>
+      <div class="contract-wrap">
+        <div class="compare-panes">
+          <div class="compare-pane pane-a">
+            <div class="compare-pane-label" style="font-size:10px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;padding:6px 10px;background:var(--navy);color:var(--gold-light);border-radius:3px 3px 0 0;">Version A — Original / Counterparty Draft</div>
+            <textarea class="compare-textarea" id="contractA"
+              placeholder="Paste Version A here (e.g. the counterparty's original draft, or the first iteration)."
+              spellcheck="false"></textarea>
+          </div>
+          <div class="compare-pane pane-b">
+            <div class="compare-pane-label" style="font-size:10px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;padding:6px 10px;background:var(--teal);color:white;border-radius:3px 3px 0 0;">Version B — Revised / Government Draft</div>
+            <textarea class="compare-textarea" id="contractB"
+              placeholder="Paste Version B here (e.g. the government's redlined version, or the latest draft)."
+              spellcheck="false"></textarea>
+          </div>
+        </div>
+        <button class="analyse-btn compare-mode" id="compareBtn" onclick="compareContracts()">
+          <span>⇄</span>
+          <span id="compareBtnText">Compare Versions</span>
+        </button>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- RIGHT PANEL -->
+  <main class="right-panel" id="rightPanel">
+
+    <!-- Empty state -->
+    <!-- Demo active banner -->
+    <div class="demo-active-bar" id="demoBar" style="display:none;">
+      <span>DEMO MODE — Sample output shown below. Connect an API key for live analysis.</span>
+      <button onclick="exitDemo()">Exit Demo</button>
+    </div>
+    <div class="empty-state" id="emptyState">
+      <svg class="empty-icon" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+        <rect x="8" y="4" width="40" height="52" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/>
+        <line x1="16" y1="18" x2="40" y2="18" stroke="currentColor" stroke-width="2"/>
+        <line x1="16" y1="26" x2="40" y2="26" stroke="currentColor" stroke-width="2"/>
+        <line x1="16" y1="34" x2="32" y2="34" stroke="currentColor" stroke-width="2"/>
+        <circle cx="50" cy="50" r="10" fill="none" stroke="currentColor" stroke-width="2.5"/>
+        <line x1="50" y1="46" x2="50" y2="52" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="50" cy="54.5" r="1.2" fill="currentColor"/>
+      </svg>
+      <div class="empty-title" id="emptyTitle">No Contract Loaded</div>
+      <div class="empty-sub" id="emptySub">
+        Paste your contract text into the left panel and click <strong>Analyse Contract</strong> for a clause-by-clause review with risk ratings, GCC/WOG comparison, and suggested redlines.
+        <br><br>
+        Use <strong>Compare Versions</strong> mode to analyse two drafts side by side and identify what changed.
+      </div>
+      <div class="empty-frameworks">
+        <strong style="color:var(--navy);">Reference frameworks:</strong><br>
+        Government Conditions of Contract (GCC) · GovTech WOG Templates · IMDA IT Framework · PDPA 2012 · Government Procurement Act · SIAC Rules
+      </div>
+    </div>
+
+    <!-- Loading state -->
+    <div class="loading-state" id="loadingState">
+      <div class="spinner"></div>
+      <div class="loading-title" id="loadingTitle">Reviewing contract...</div>
+      <div class="loading-steps">
+        <div class="loading-step" id="step1"><span class="dot"></span> <span id="step1text">Parsing contract structure</span></div>
+        <div class="loading-step" id="step2"><span class="dot"></span> <span id="step2text">Checking against GCC / WOG templates</span></div>
+        <div class="loading-step" id="step3"><span class="dot"></span> <span id="step3text">Identifying risk clauses</span></div>
+        <div class="loading-step" id="step4"><span class="dot"></span> <span id="step4text">Drafting suggested redlines</span></div>
+        <div class="loading-step" id="step5"><span class="dot"></span> <span id="step5text">Compiling report</span></div>
+      </div>
+    </div>
+
+    <!-- Report -->
+    <div class="report" id="reportArea"></div>
+
+  </main>
+</div>
+
+<script>
+// ── STATE ──
+let currentMode = 'review';
+let selectedType = 'Government Procurement';
+let selectedTypeCompare = 'Government Procurement';
+let selectedFocuses = ['Liability & Indemnity','IP Ownership','Termination Rights','Payment Terms','Dispute Resolution'];
+
+// ── MODE SWITCHING ──
+function switchMode(mode) {
+  currentMode = mode;
+  document.getElementById('tab-review').classList.toggle('active', mode === 'review');
+  document.getElementById('tab-compare').classList.toggle('active', mode === 'compare');
+  document.getElementById('panel-review').classList.toggle('active', mode === 'review');
+  document.getElementById('panel-compare').classList.toggle('active', mode === 'compare');
+  showEmpty();
+  if (mode === 'compare') {
+    document.getElementById('emptyTitle').textContent = 'No Contracts Loaded';
+    document.getElementById('emptySub').innerHTML = 'Paste <strong>Version A</strong> (original/counterparty draft) and <strong>Version B</strong> (revised/government draft) into the left panel, then click <strong>Compare Versions</strong> to see a detailed clause-by-clause diff with risk impact analysis.';
+  } else {
+    document.getElementById('emptyTitle').textContent = 'No Contract Loaded';
+    document.getElementById('emptySub').innerHTML = 'Paste your contract text into the left panel and click <strong>Analyse Contract</strong> for a clause-by-clause review with risk ratings, GCC/WOG comparison, and suggested redlines.<br><br>Use <strong>Compare Versions</strong> mode to analyse two drafts side by side.';
+  }
+}
+
+// ── FORM CONTROLS ──
+function selectType(btn) {
+  document.querySelectorAll('#panel-review .type-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedType = btn.dataset.type;
+}
+function selectTypeCompare(btn) {
+  document.querySelectorAll('#panel-compare .type-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedTypeCompare = btn.dataset.type;
+}
+function toggleFocus(chip) {
+  chip.classList.toggle('active');
+  selectedFocuses = Array.from(document.querySelectorAll('.focus-chip.active')).map(c => c.textContent);
+}
+function toggleApiVisibility() {
+  const input = document.getElementById('apiKey');
+  const btn = document.getElementById('apiToggle');
+  if (input.type === 'password') { input.type = 'text'; btn.textContent = '🙈'; }
+  else { input.type = 'password'; btn.textContent = '👁'; }
+}
+function updateCharCount() {
+  const len = document.getElementById('contractText').value.length;
+  document.getElementById('charCount').textContent = len.toLocaleString() + ' characters';
+}
+
+// ── LOADING ANIMATION ──
+let loadingTimer = null;
+function startLoadingAnimation(compareMode) {
+  if (compareMode) {
+    document.getElementById('loadingTitle').textContent = 'Comparing contract versions...';
+    document.getElementById('step1text').textContent = 'Parsing both contract versions';
+    document.getElementById('step2text').textContent = 'Identifying changed clauses';
+    document.getElementById('step3text').textContent = 'Assessing risk impact of changes';
+    document.getElementById('step4text').textContent = 'Evaluating GCC / WOG alignment';
+    document.getElementById('step5text').textContent = 'Compiling comparison report';
+  } else {
+    document.getElementById('loadingTitle').textContent = 'Reviewing contract...';
+    document.getElementById('step1text').textContent = 'Parsing contract structure';
+    document.getElementById('step2text').textContent = 'Checking against GCC / WOG templates';
+    document.getElementById('step3text').textContent = 'Identifying risk clauses';
+    document.getElementById('step4text').textContent = 'Drafting suggested redlines';
+    document.getElementById('step5text').textContent = 'Compiling report';
+  }
+  const steps = ['step1','step2','step3','step4','step5'];
+  let i = 0;
+  function next() {
+    if (i > 0) document.getElementById(steps[i-1]).classList.remove('active');
+    if (i < steps.length) {
+      document.getElementById(steps[i]).classList.add('active');
+      if (i > 0) document.getElementById(steps[i-1]).classList.add('done');
+      i++;
+      loadingTimer = setTimeout(next, 1500);
+    }
+  }
+  next();
+}
+function stopLoadingAnimation() {
+  if (loadingTimer) clearTimeout(loadingTimer);
+  ['step1','step2','step3','step4','step5'].forEach(id => {
+    document.getElementById(id).classList.remove('active','done');
+  });
+}
+
+// ── PANEL VISIBILITY ──
+function showEmpty() {
+  document.getElementById('emptyState').style.display = 'flex';
+  document.getElementById('loadingState').classList.remove('active');
+  document.getElementById('reportArea').classList.remove('active');
+}
+function showLoading(compareMode) {
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('loadingState').classList.add('active');
+  document.getElementById('reportArea').classList.remove('active');
+  startLoadingAnimation(compareMode || false);
+}
+function showReport() {
+  stopLoadingAnimation();
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('loadingState').classList.remove('active');
+  document.getElementById('reportArea').classList.add('active');
+}
+
+// ── SHARED API CALL ──
+async function callClaude(apiKey, systemPrompt, userPrompt, maxTokens) {
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: maxTokens || 4000,
+      system: systemPrompt,
+      messages: [{ role: 'user', content: userPrompt }]
+    })
+  });
+  if (!response.ok) {
+    const err = await response.json();
+    throw new Error(err.error?.message || 'API error: ' + response.status);
+  }
+  const data = await response.json();
+  const raw = data.content[0].text.replace(/```json|```/g, '').trim();
+  return JSON.parse(raw);
+}
+
+// ══════════════════════════════════════════════════
+// REVIEW MODE
+// ══════════════════════════════════════════════════
+async function analyseContract() {
+  const apiKey = document.getElementById('apiKey').value.trim();
+  const contractText = document.getElementById('contractText').value.trim();
+  if (!apiKey) { alert('Please enter your Anthropic API key.'); return; }
+  if (!contractText || contractText.length < 50) { alert('Please paste a contract to review.'); return; }
+
+  const btn = document.getElementById('analyseBtn');
+  btn.disabled = true;
+  document.getElementById('btnText').textContent = 'Analysing...';
+  showLoading(false);
+
+  const focuses = selectedFocuses.length > 0 ? selectedFocuses.join(', ') : 'all standard areas';
+
+  const systemPrompt = `You are a senior legal counsel at the Attorney-General's Chambers, Singapore, specialising in government contracts and procurement law.
+
+Apply these reference frameworks:
+- Government Conditions of Contract (GCC) — Singapore government standard procurement template
+- GovTech Whole-of-Government (WOG) contract templates (especially IT/technology services)
+- IMDA standard IT contract terms
+- Personal Data Protection Act (PDPA) 2012 (Singapore)
+- Government Procurement Act (Singapore)
+- SIAC Arbitration Rules
+- Standard government IP ownership provisions (government retains IP for works created for government)
+- Misrepresentation Act, Unfair Contract Terms Act, Contracts Act (Singapore)
+
+OUTPUT FORMAT: Return a single valid JSON object:
+{
+  "summary": "2-3 sentence executive summary and overall risk level",
+  "overall_risk": "HIGH"|"MEDIUM"|"LOW",
+  "overall_recommendation": "2-3 sentence overall recommendation",
+  "counts": {"HIGH":0,"MEDIUM":0,"LOW":0,"OK":0},
+  "clauses": [
+    {
+      "id": "C1",
+      "title": "Clause title",
+      "risk": "HIGH"|"MEDIUM"|"LOW"|"OK"|"INFO",
+      "original_text": "Verbatim excerpt (first 300 chars if long)",
+      "red_flag": "One-line red flag for HIGH/MEDIUM, or null",
+      "issue": "What is problematic or notable",
+      "gcc_wog_comparison": "How this compares to GCC/WOG standard position",
+      "recommendation": "Specific action: accept/reject/redline with brief reason",
+      "suggested_redline": "For HIGH and MEDIUM risk clauses only: a complete rewritten version of the clause that is acceptable to the Singapore Government, in proper legal drafting style. Use square brackets for variables like [Party Name]. Write null for LOW/OK/INFO clauses.",
+      "redline_note": "One sentence explaining the key change made in the redline, or null",
+      "references": ["GCC Clause X", "WOG IT Template", "PDPA s.XX"]
+    }
+  ]
+}
+
+Be thorough — review every substantive clause. Aim for 8-20 entries. For suggested_redline, draft complete replacement clause text in Singapore government contract style (formal, numbered sub-clauses where appropriate). Do not merely describe the change — write the actual replacement text.`;
+
+  const userPrompt = `Review this ${selectedType} contract. Focus on: ${focuses}.
+
+CONTRACT:
+---
+${contractText}
+---
+
+Return only the JSON object.`;
+
+  try {
+    const result = await callClaude(apiKey, systemPrompt, userPrompt, 5000);
+    renderReviewReport(result, contractText);
+    showReport();
+  } catch (err) {
+    stopLoadingAnimation();
+    showEmpty();
+    alert('Error: ' + err.message);
+    console.error(err);
+  } finally {
+    btn.disabled = false;
+    document.getElementById('btnText').textContent = 'Analyse Contract';
+  }
+}
+
+function renderReviewReport(data, originalContract) {
+  const now = new Date().toLocaleString('en-SG', { dateStyle:'medium', timeStyle:'short' });
+  const counts = { HIGH:0, MEDIUM:0, LOW:0, OK:0 };
+  if (data.clauses) {
+    counts.HIGH = data.clauses.filter(c => c.risk==='HIGH').length;
+    counts.MEDIUM = data.clauses.filter(c => c.risk==='MEDIUM').length;
+    counts.LOW = data.clauses.filter(c => c.risk==='LOW').length;
+    counts.OK = data.clauses.filter(c => c.risk==='OK'||c.risk==='INFO').length;
+  }
+  const riskColour = { HIGH:'#c0392b', MEDIUM:'#e67e22', LOW:'#27ae60' };
+  const overallColour = riskColour[data.overall_risk] || '#888';
+
+  let html = `
+    <div class="report-header">
+      <div>
+        <div class="report-title">Contract Review Report</div>
+        <div class="report-meta">${escHtml(selectedType)} · ${now} · ${(originalContract.length/1000).toFixed(1)}k chars</div>
+      </div>
+      <div class="report-actions">
+        <button class="action-btn" onclick="copyReport()">Copy</button>
+        <button class="action-btn" onclick="window.print()">Print / PDF</button>
+      </div>
+    </div>
+    <div class="summary-bar">
+      <div class="summary-stat">
+        <div class="stat-dot" style="background:${overallColour}"></div>
+        <span class="stat-label">Overall</span>
+        <span class="stat-count" style="color:${overallColour}">${data.overall_risk||'N/A'}</span>
+      </div>
+      <div class="summary-stat"><div class="stat-dot high"></div><span class="stat-label">High</span><span class="stat-count">${counts.HIGH}</span></div>
+      <div class="summary-stat"><div class="stat-dot medium"></div><span class="stat-label">Medium</span><span class="stat-count">${counts.MEDIUM}</span></div>
+      <div class="summary-stat"><div class="stat-dot low"></div><span class="stat-label">Low/OK</span><span class="stat-count">${(counts.LOW||0)+(counts.OK||0)}</span></div>
+      <div class="summary-stat"><div class="stat-dot info"></div><span class="stat-label">Clauses</span><span class="stat-count">${data.clauses?data.clauses.length:0}</span></div>
+    </div>
+    <div class="exec-summary">
+      <div class="exec-summary-label">Executive Summary</div>
+      <div class="exec-summary-text">${escHtml(data.summary||'')}</div>
+    </div>
+    <div class="clauses-container">
+  `;
+
+  const order = { HIGH:0, MEDIUM:1, LOW:2, OK:3, INFO:4 };
+  const sorted = [...(data.clauses||[])].sort((a,b) => (order[a.risk]??5)-(order[b.risk]??5));
+
+  sorted.forEach((clause, idx) => {
+    const isHighOrMed = clause.risk==='HIGH' || clause.risk==='MEDIUM';
+    const excerpt = clause.original_text
+      ? escHtml(clause.original_text.substring(0,80)) + (clause.original_text.length>80?'…':'') : '';
+
+    let refTags = '';
+    if (clause.references && clause.references.length>0) {
+      refTags = '<div class="ref-tags">';
+      clause.references.forEach(ref => {
+        const r = ref.toLowerCase();
+        let cls = 'statute';
+        if (r.includes('gcc')) cls='gcc';
+        else if (r.includes('wog')||r.includes('govtech')||r.includes('imda')) cls='govtech';
+        else if (r.includes('template')||r.includes('whole-of-government')) cls='wog';
+        else if (r.includes('v ')||r.includes('[')||r.includes('case')) cls='case';
+        refTags += `<span class="ref-tag ${cls}">${escHtml(ref)}</span>`;
+      });
+      refTags += '</div>';
+    }
+
+    let flagBanner = '';
+    if (clause.risk==='HIGH' && clause.red_flag) {
+      flagBanner = `<div class="red-flag-banner"><span class="flag-icon">🚩</span><span class="flag-text">RED FLAG: ${escHtml(clause.red_flag)}</span></div>`;
+    } else if (clause.risk==='MEDIUM' && clause.red_flag) {
+      flagBanner = `<div class="amber-banner"><span class="flag-icon">⚠️</span><span class="flag-text">CAUTION: ${escHtml(clause.red_flag)}</span></div>`;
+    }
+
+    // Suggested redline section
+    let redlineHtml = '';
+    if (clause.suggested_redline && clause.suggested_redline !== 'null' && clause.suggested_redline !== null) {
+      const redlineId = 'redline-' + idx;
+      redlineHtml = `
+        <div class="redline-box">
+          <div class="redline-label">Suggested Redline</div>
+          <button class="redline-copy-btn" onclick="copyRedline('${redlineId}')">Copy</button>
+          <div class="redline-text" id="${redlineId}">${escHtml(clause.suggested_redline)}</div>
+          ${clause.redline_note ? `<div class="redline-note">📝 ${escHtml(clause.redline_note)}</div>` : ''}
+        </div>`;
+    }
+
+    html += `
+      <div class="clause-block${idx===0&&isHighOrMed?' open':''}" id="clause-${idx}">
+        <div class="clause-header" onclick="toggleClause(${idx})">
+          <span class="risk-badge ${clause.risk}">${clause.risk}</span>
+          <span class="clause-title">${escHtml(clause.title||'Untitled')}</span>
+          <span class="clause-excerpt">${excerpt}</span>
+          <span class="clause-chevron">▶</span>
+        </div>
+        <div class="clause-body">
+          ${flagBanner}
+          ${clause.original_text ? `<div class="clause-original-label">Original Text</div><div class="clause-original">${escHtml(clause.original_text)}</div>` : ''}
+          <div class="analysis-grid">
+            <div class="analysis-card">
+              <div class="analysis-card-label">Issue / Concern</div>
+              <div class="analysis-card-text">${escHtml(clause.issue||'—')}</div>
+            </div>
+            <div class="analysis-card">
+              <div class="analysis-card-label">GCC / WOG Standard Position</div>
+              <div class="analysis-card-text">${escHtml(clause.gcc_wog_comparison||'—')}</div>
+            </div>
+          </div>
+          <div class="recommendation-box">
+            <div class="recommendation-label">Recommendation</div>
+            <div class="recommendation-text">${escHtml(clause.recommendation||'—')}</div>
+          </div>
+          ${redlineHtml}
+          ${refTags}
+        </div>
+      </div>`;
+  });
+
+  html += `</div>
+    <div class="overall-rec">
+      <div class="overall-rec-label">Overall Recommendation</div>
+      <div class="overall-rec-text">${escHtml(data.overall_recommendation||'')}</div>
+    </div>
+    <div class="disclaimer">
+      <span>⚠</span>
+      <span><strong>Disclaimer:</strong> AI-assisted analysis for informational purposes only. Not legal advice. All outputs must be reviewed and verified by the responsible AGC officer. Suggested redlines are starting points for negotiation — they require human legal review before use.</span>
+    </div>`;
+
+  document.getElementById('reportArea').innerHTML = html;
+}
+
+// ══════════════════════════════════════════════════
+// COMPARE MODE
+// ══════════════════════════════════════════════════
+async function compareContracts() {
+  const apiKey = document.getElementById('apiKey').value.trim();
+  const contractA = document.getElementById('contractA').value.trim();
+  const contractB = document.getElementById('contractB').value.trim();
+
+  if (!apiKey) { alert('Please enter your Anthropic API key.'); return; }
+  if (!contractA || contractA.length < 30) { alert('Please paste Version A of the contract.'); return; }
+  if (!contractB || contractB.length < 30) { alert('Please paste Version B of the contract.'); return; }
+
+  const btn = document.getElementById('compareBtn');
+  btn.disabled = true;
+  document.getElementById('compareBtnText').textContent = 'Comparing...';
+  showLoading(true);
+
+  const systemPrompt = `You are a senior legal counsel at the Attorney-General's Chambers, Singapore. You are comparing two versions of a contract to identify what has changed and whether those changes improve or worsen the Singapore Government's position.
+
+Version A is typically the counterparty's original draft or an earlier iteration.
+Version B is typically the revised or government-preferred draft.
+
+Apply these reference frameworks: GCC (Government Conditions of Contract), GovTech WOG templates, PDPA 2012, Government Procurement Act, SIAC Rules, Singapore Statutes.
+
+OUTPUT FORMAT: Return a single valid JSON object:
+{
+  "summary": "2-3 sentence summary of the overall direction of changes and net impact on the government's position",
+  "net_assessment": "IMPROVED"|"WORSENED"|"MIXED"|"UNCHANGED",
+  "version_a_label": "Brief description of Version A (e.g. Counterparty draft dated XX)",
+  "version_b_label": "Brief description of Version B (e.g. Government revised draft)",
+  "stats": {
+    "changed": 0,
+    "improved": 0,
+    "worsened": 0,
+    "added_b": 0,
+    "removed_b": 0,
+    "unchanged": 0
+  },
+  "overall_recommendation": "2-3 sentence recommendation on whether to proceed with Version B or further revisions needed",
+  "diffs": [
+    {
+      "id": "D1",
+      "title": "Clause / topic name",
+      "change_type": "CHANGED"|"ADDED"|"REMOVED"|"UNCHANGED",
+      "risk_direction": "BETTER"|"WORSE"|"NEUTRAL",
+      "text_a": "Relevant text from Version A, or null if not present",
+      "text_b": "Relevant text from Version B, or null if not present",
+      "analysis": "What changed and why it matters to the government's position",
+      "gcc_alignment": "Whether Version B now better or worse aligns with GCC/WOG standard",
+      "recommendation": "Accept change / Revert to A / Further amendment needed"
+    }
+  ]
+}
+
+Be thorough. Compare EVERY substantive clause. Prioritise changed and worsened clauses first in the diffs array. Aim for 8-20 diff entries.`;
+
+  const userPrompt = `Compare these two versions of a ${selectedTypeCompare} contract.
+
+VERSION A (Original/Counterparty):
+---
+${contractA}
+---
+
+VERSION B (Revised/Government):
+---
+${contractB}
+---
+
+Return only the JSON object.`;
+
+  try {
+    const result = await callClaude(apiKey, systemPrompt, userPrompt, 5000);
+    renderCompareReport(result, contractA, contractB);
+    showReport();
+  } catch (err) {
+    stopLoadingAnimation();
+    showEmpty();
+    alert('Error: ' + err.message);
+    console.error(err);
+  } finally {
+    btn.disabled = false;
+    document.getElementById('compareBtnText').textContent = 'Compare Versions';
+  }
+}
+
+function renderCompareReport(data, contractA, contractB) {
+  const now = new Date().toLocaleString('en-SG', { dateStyle:'medium', timeStyle:'short' });
+  const netColour = { IMPROVED:'#27ae60', WORSENED:'#c0392b', MIXED:'#e67e22', UNCHANGED:'#8896a8' };
+  const netCol = netColour[data.net_assessment] || '#888';
+  const stats = data.stats || {};
+
+  let html = `
+    <div class="compare-report-header">
+      <div>
+        <div class="report-title">Contract Comparison Report</div>
+        <div class="report-meta">${escHtml(selectedTypeCompare)} · ${now}</div>
+      </div>
+      <div class="report-actions">
+        <button class="action-btn" onclick="copyReport()">Copy</button>
+        <button class="action-btn" onclick="window.print()">Print / PDF</button>
+      </div>
+    </div>
+
+    <div class="compare-versions">
+      <div class="compare-version-header ver-a-header">Version A — ${escHtml(data.version_a_label||'Original Draft')}</div>
+      <div class="compare-version-header ver-b-header" style="border-left:1px solid rgba(255,255,255,0.2);">Version B — ${escHtml(data.version_b_label||'Revised Draft')}</div>
+    </div>
+
+    <div class="summary-bar">
+      <div class="summary-stat">
+        <div class="stat-dot" style="background:${netCol}"></div>
+        <span class="stat-label">Net Impact</span>
+        <span class="stat-count" style="color:${netCol}">${data.net_assessment||'N/A'}</span>
+      </div>
+      <div class="summary-stat"><div class="stat-dot medium"></div><span class="stat-label">Changed</span><span class="stat-count">${stats.changed||0}</span></div>
+      <div class="summary-stat"><div class="stat-dot low"></div><span class="stat-label">Improved</span><span class="stat-count">${stats.improved||0}</span></div>
+      <div class="summary-stat"><div class="stat-dot high"></div><span class="stat-label">Worsened</span><span class="stat-count">${stats.worsened||0}</span></div>
+      <div class="summary-stat"><div class="stat-dot info"></div><span class="stat-label">Unchanged</span><span class="stat-count">${stats.unchanged||0}</span></div>
+    </div>
+
+    <div class="diff-summary-banner">
+      <div class="diff-summary-label">Summary of Changes</div>
+      <div class="diff-summary-text">${escHtml(data.summary||'')}</div>
+    </div>
+
+    <div class="clauses-container">
+  `;
+
+  // Sort: WORSENED first, then CHANGED/BETTER, UNCHANGED
+  const typeOrder = { CHANGED:0, ADDED:0, REMOVED:0, UNCHANGED:2 };
+  const dirOrder = { WORSE:0, NEUTRAL:1, BETTER:2 };
+  const sortedDiffs = [...(data.diffs||[])].sort((a,b) => {
+    const ta = (typeOrder[a.change_type]??1) + (dirOrder[a.risk_direction]??1);
+    const tb = (typeOrder[b.change_type]??1) + (dirOrder[b.risk_direction]??1);
+    return ta - tb;
+  });
+
+  sortedDiffs.forEach((diff, idx) => {
+    const isWorse = diff.risk_direction === 'WORSE' || diff.change_type === 'REMOVED';
+    html += `
+      <div class="diff-block${idx===0&&isWorse?' open':''}" id="diff-${idx}">
+        <div class="diff-header" onclick="toggleDiff(${idx})">
+          <span class="diff-type-badge ${diff.change_type}">${diff.change_type}</span>
+          <span class="diff-risk-badge ${diff.risk_direction}">${diff.risk_direction}</span>
+          <span class="clause-title">${escHtml(diff.title||'Untitled')}</span>
+          <span class="clause-chevron">▶</span>
+        </div>
+        <div class="diff-body">
+          <div class="diff-panes">
+            <div class="diff-pane ver-a">
+              <div class="diff-pane-label">Version A</div>
+              <div class="diff-pane-text">${diff.text_a ? escHtml(diff.text_a) : '<em style="color:#aaa">Not present in Version A</em>'}</div>
+            </div>
+            <div class="diff-pane ver-b">
+              <div class="diff-pane-label">Version B</div>
+              <div class="diff-pane-text">${diff.text_b ? escHtml(diff.text_b) : '<em style="color:#aaa">Removed in Version B</em>'}</div>
+            </div>
+          </div>
+          <div class="analysis-grid" style="margin-top:10px;">
+            <div class="analysis-card">
+              <div class="analysis-card-label">What Changed &amp; Why It Matters</div>
+              <div class="analysis-card-text">${escHtml(diff.analysis||'—')}</div>
+            </div>
+            <div class="analysis-card">
+              <div class="analysis-card-label">GCC / WOG Alignment</div>
+              <div class="analysis-card-text">${escHtml(diff.gcc_alignment||'—')}</div>
+            </div>
+          </div>
+          <div class="recommendation-box">
+            <div class="recommendation-label">Recommendation</div>
+            <div class="recommendation-text">${escHtml(diff.recommendation||'—')}</div>
+          </div>
+        </div>
+      </div>`;
+  });
+
+  html += `</div>
+    <div class="overall-rec">
+      <div class="overall-rec-label">Overall Recommendation</div>
+      <div class="overall-rec-text">${escHtml(data.overall_recommendation||'')}</div>
+    </div>
+    <div class="disclaimer">
+      <span>⚠</span>
+      <span><strong>Disclaimer:</strong> AI-assisted analysis for informational purposes only. Not legal advice. All outputs must be reviewed and verified by the responsible AGC officer before any action is taken.</span>
+    </div>`;
+
+  document.getElementById('reportArea').innerHTML = html;
+}
+
+// ── CLAUSE / DIFF TOGGLES ──
+function toggleClause(idx) {
+  document.getElementById('clause-'+idx).classList.toggle('open');
+}
+function toggleDiff(idx) {
+  document.getElementById('diff-'+idx).classList.toggle('open');
+}
+
+// ── COPY REDLINE ──
+function copyRedline(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  navigator.clipboard.writeText(el.textContent).then(() => {
+    const btn = el.parentElement.querySelector('.redline-copy-btn');
+    if (btn) { btn.textContent='Copied!'; setTimeout(()=>btn.textContent='Copy',2000); }
+  });
+}
+
+// ── UTILITIES ──
+function escHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+}
+function copyReport() {
+  navigator.clipboard.writeText(document.getElementById('reportArea').innerText)
+    .then(()=>alert('Report copied to clipboard.'));
+}
+
+// ── PRINT STYLES ──
+const ps = document.createElement('style');
+ps.media = 'print';
+ps.textContent = `
+  .app-header,.left-panel{display:none!important;}
+  .app-body{grid-template-columns:1fr;}
+  .right-panel{padding:0;}
+  .clause-body,.diff-body{display:block!important;}
+  .clause-header,.diff-header{cursor:default;}
+  .action-btn{display:none;}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+`;
+document.head.appendChild(ps);
+
+// ══════════════════════════════════════════════════
+// DEMO MODE
+// ══════════════════════════════════════════════════
+
+const DEMO_REVIEW = {
+  summary: "This is a sample IT Services procurement contract between the Government of Singapore and a technology vendor. The contract presents MEDIUM-HIGH overall risk to the Government, with significant concerns around uncapped contractor liability exclusions, ambiguous IP ownership provisions, and a dispute resolution clause that deviates materially from the standard SIAC framework required under GCC.",
+  overall_risk: "HIGH",
+  overall_recommendation: "This contract should not be executed in its current form. At minimum, Clauses 8 (Liability), 12 (IP Ownership), and 19 (Dispute Resolution) require redlining before signature. AGC recommends returning the draft to the counterparty with tracked changes and a covering letter identifying the three critical issues.",
+  counts: { HIGH: 3, MEDIUM: 4, LOW: 2, OK: 3 },
+  clauses: [
+    {
+      id: "C1", title: "Limitation of Liability — Contractor",
+      risk: "HIGH",
+      original_text: "8.1 The Contractor's total aggregate liability to the Government under or in connection with this Agreement, whether arising in contract, tort (including negligence) or otherwise, shall in no circumstances exceed the sum of S$50,000, regardless of the nature of the claim.",
+      red_flag: "S$50,000 liability cap is wholly inadequate for a S$2.8M contract value — leaves Government unprotected for losses up to 98% of contract value.",
+      issue: "The liability cap of S$50,000 represents less than 2% of the total contract value of S$2.8M. If the contractor causes a significant data breach, system failure, or project abandonment, the Government's recovery is effectively capped at a nominal amount. This is commercially unreasonable and inconsistent with GCC standards.",
+      gcc_wog_comparison: "GCC Clause 45 provides that the contractor's liability shall not be limited below the total contract price for the first 12 months, and not below 50% of the total contract price thereafter. The WOG IT template further specifies that caps do not apply to fraud, wilful misconduct, death/personal injury, or PDPA breaches.",
+      recommendation: "REJECT — Redline to remove the fixed cap and replace with a proportionate cap equal to 100% of total fees paid in the 12 months preceding the claim, with standard GCC carve-outs for fraud, wilful misconduct, IP infringement, PDPA breaches, and death/personal injury.",
+      suggested_redline: "8.1 Subject to Clause 8.2, the Contractor's total aggregate liability to the Government under or in connection with this Agreement, whether arising in contract, tort (including negligence), breach of statutory duty or otherwise, shall not exceed an amount equal to one hundred percent (100%) of the total fees paid or payable by the Government to the Contractor in the twelve (12) months immediately preceding the event giving rise to the claim.\n\n8.2 Clause 8.1 shall not apply to, and no limit shall operate in respect of, the Contractor's liability for:\n   (a) death or personal injury caused by the Contractor's negligence;\n   (b) fraud or wilful misconduct;\n   (c) breach of any obligation of confidentiality;\n   (d) infringement of any third party intellectual property rights;\n   (e) any breach of the Personal Data Protection Act 2012 (Singapore); or\n   (f) any other liability which cannot be limited or excluded by applicable law.",
+      redline_note: "Replaces the inadequate fixed cap with a proportionate 100% of annual fees cap, with standard GCC carve-outs protecting the Government for the most serious breaches.",
+      references: ["GCC Clause 45", "WOG IT Template Clause 12", "PDPA s.48A"]
+    },
+    {
+      id: "C2", title: "Intellectual Property — Ownership of Deliverables",
+      risk: "HIGH",
+      original_text: "12.1 All intellectual property rights in any work product, software, documentation, or other materials created by the Contractor in connection with this Agreement ('Deliverables') shall vest in and remain the property of the Contractor. The Government is hereby granted a non-exclusive, non-transferable licence to use the Deliverables for its internal purposes only.",
+      red_flag: "Contractor retains IP in all deliverables — Government pays for development but receives only a limited licence. Directly contrary to GCC and standard Singapore Government IP policy.",
+      issue: "Under this clause, the Government funds the development of bespoke software and documentation but does not own the resulting IP. This creates long-term dependency on the contractor, prevents the Government from engaging third parties to maintain or modify the deliverables, and is contrary to established Singapore Government procurement policy requiring that IP in government-funded works vest in the Government.",
+      gcc_wog_comparison: "GCC Clause 51 and the WOG IT template both provide that IP in works specifically created for and funded by the Government shall vest in the Government absolutely upon creation. The contractor retains background IP only (i.e. pre-existing IP contributed to the project), and is granted a licence to use Government IP only to the extent needed to perform its obligations.",
+      recommendation: "REJECT — Redline to reverse IP ownership so that all foreground IP (deliverables created under this contract) vests in the Government, with the contractor retaining only its pre-existing background IP under a licence.",
+      suggested_redline: "12.1 All intellectual property rights in any work product, software, code, documentation, data, reports or other materials created, developed or produced by the Contractor in the course of performing its obligations under this Agreement ('Deliverables') shall vest in and be the absolute property of the Government with effect from the date of their creation, and the Contractor hereby assigns (by way of present assignment of future rights where applicable) all such rights to the Government.\n\n12.2 The Contractor shall retain ownership of all intellectual property rights in materials, tools, methodologies and know-how created, developed or reduced to practice by the Contractor prior to or independently of this Agreement ('Background IP'). To the extent that any Background IP is incorporated into or necessary for the use of the Deliverables, the Contractor hereby grants the Government a perpetual, irrevocable, royalty-free, non-exclusive licence to use such Background IP solely in connection with the Deliverables.\n\n12.3 The Contractor shall, at the Government's request and cost, execute all documents and take all steps reasonably necessary to perfect and record the Government's ownership of intellectual property rights in the Deliverables.",
+      redline_note: "Reverses IP ownership to vest in Government (standard GCC position), preserves contractor's background IP with a licence back, and adds a perfection obligation.",
+      references: ["GCC Clause 51", "WOG IT Template Clause 15", "Copyright Act 2021 (Singapore) s.131"]
+    },
+    {
+      id: "C3", title: "Dispute Resolution",
+      risk: "HIGH",
+      original_text: "19.1 Any dispute arising out of or in connection with this Agreement shall be referred to arbitration in London under the rules of the London Court of International Arbitration (LCIA), with the arbitration conducted in English. The arbitral award shall be final and binding.",
+      red_flag: "London/LCIA arbitration is inconsistent with Singapore Government policy — all government disputes must be resolved in Singapore under Singapore law.",
+      issue: "The contract designates London as the seat of arbitration under LCIA rules. This is wholly inappropriate for a Singapore Government contract. It exposes the Government to foreign jurisdiction, significantly increases the cost and inconvenience of dispute resolution, and is contrary to the standing instruction that Singapore Government disputes be resolved domestically.",
+      gcc_wog_comparison: "GCC Clause 58 mandates that disputes be referred to arbitration in Singapore under the SIAC Arbitration Rules, with Singapore as the seat and Singapore law as the governing law. The WOG IT template mirrors this position.",
+      recommendation: "REJECT — Redline to replace LCIA/London with SIAC/Singapore as required by GCC.",
+      suggested_redline: "19.1 Any dispute arising out of or in connection with this Agreement, including any question regarding its existence, validity or termination, shall be referred to and finally resolved by arbitration administered by the Singapore International Arbitration Centre ('SIAC') in accordance with the Arbitration Rules of the Singapore International Arbitration Centre for the time being in force, which rules are deemed to be incorporated by reference in this clause.\n\n19.2 The seat of the arbitration shall be Singapore. The language of the arbitration shall be English. The Tribunal shall consist of one (1) arbitrator to be appointed by the Chairman of SIAC.\n\n19.3 The award of the arbitral tribunal shall be final and binding on the parties. Nothing in this clause shall prevent either party from seeking urgent interlocutory relief from a court of competent jurisdiction.",
+      redline_note: "Replaces LCIA/London with SIAC/Singapore and adds a standard carve-out for urgent interlocutory relief, consistent with GCC Clause 58.",
+      references: ["GCC Clause 58", "SIAC Arbitration Rules 2016", "International Arbitration Act (Singapore)"]
+    },
+    {
+      id: "C4", title: "Payment Terms — Advance Payment",
+      risk: "MEDIUM",
+      original_text: "5.1 The Government shall pay to the Contractor an advance payment of fifty percent (50%) of the total contract value within fourteen (14) days of execution of this Agreement, with the balance payable upon completion.",
+      red_flag: "50% advance payment with no performance bond or bank guarantee — leaves Government exposed if contractor defaults mid-project.",
+      issue: "A 50% advance payment without any security (performance bond, bank guarantee, or advance payment bond) is high risk. If the contractor becomes insolvent or abandons the project after receiving the advance, recovery will be difficult. The milestone structure also creates no incentive for timely delivery.",
+      gcc_wog_comparison: "GCC Clause 32 permits advance payments only up to 20% of contract value, subject to a performance bond of equivalent value. Payment should otherwise be structured around delivery milestones with Government right to withhold on non-performance.",
+      recommendation: "REDLINE — Restructure to milestone-based payments. If any advance is retained, cap at 20% and require an advance payment guarantee from a Singapore-licensed bank.",
+      suggested_redline: "5.1 Payment shall be made by the Government to the Contractor in accordance with the following milestone schedule:\n   (a) Upon execution of this Agreement: 10% of the total contract value, subject to receipt of an unconditional advance payment guarantee in equivalent amount issued by a bank licensed by the Monetary Authority of Singapore;\n   (b) Upon completion of Milestone 1 [to be specified in Schedule A]: 25%;\n   (c) Upon completion of Milestone 2 [to be specified in Schedule A]: 25%;\n   (d) Upon delivery and Government acceptance of all Deliverables: 30%;\n   (e) Upon expiry of the defects liability period: 10%.\n\n5.2 Each payment shall be made within thirty (30) days of receipt of a valid invoice and, where applicable, written confirmation of milestone completion by the Government's authorised representative.",
+      redline_note: "Replaces the 50% advance with a milestone-based structure capped at 10% advance, with bank guarantee protection and a 30-day payment term.",
+      references: ["GCC Clause 32", "GCC Clause 33 (Performance Bond)", "WOG IT Template Clause 7"]
+    },
+    {
+      id: "C5", title: "Data Protection and Security",
+      risk: "MEDIUM",
+      original_text: "14.1 The Contractor shall take reasonable steps to protect any personal data processed on behalf of the Government. In the event of a data breach, the Contractor shall notify the Government within 72 hours of becoming aware of the breach.",
+      red_flag: "PDPA obligations are under-specified — 'reasonable steps' is insufficient and notification obligations do not align with PDPA requirements.",
+      issue: "The clause is vague. 'Reasonable steps' gives the contractor excessive discretion. Under PDPA, data intermediaries must implement specific technical and administrative measures. The clause also fails to address: data localisation, sub-processor restrictions, data return/destruction on termination, audit rights, and the Government's right to conduct security assessments.",
+      gcc_wog_comparison: "The GovTech Data Security template and WOG IT contract require specific PDPA-compliant obligations including data processing agreements, IM8 compliance, data not to leave Singapore without approval, and immediate notification of suspected breaches.",
+      recommendation: "REDLINE — Replace with a comprehensive data protection clause incorporating PDPA requirements, IM8 standards, and Government's standard data security annexe.",
+      suggested_redline: "14.1 The Contractor shall, in processing personal data on behalf of the Government, comply with all applicable provisions of the Personal Data Protection Act 2012 (Singapore) ('PDPA') and any subsidiary legislation, codes of practice or advisory guidelines issued thereunder.\n\n14.2 The Contractor shall implement and maintain appropriate technical and organisational measures to protect personal data against unauthorised access, collection, use, disclosure, copying, modification, disposal or destruction, including measures that meet or exceed the standards set out in the Government's Instruction Manual 8 on IT Management ('IM8'), as updated from time to time.\n\n14.3 The Contractor shall not transfer or permit access to personal data outside Singapore without the prior written consent of the Government.\n\n14.4 Upon becoming aware of any actual or suspected personal data breach, the Contractor shall: (a) notify the Government in writing within twenty-four (24) hours; (b) provide a written incident report within seventy-two (72) hours; and (c) take all steps reasonably directed by the Government to contain, investigate and remediate the breach.\n\n14.5 Upon expiry or termination of this Agreement, the Contractor shall, within fourteen (14) days, return all personal data to the Government or, at the Government's direction, irreversibly destroy all copies, and provide written certification of such destruction.",
+      redline_note: "Replaces vague 'reasonable steps' with specific PDPA and IM8-aligned obligations, adds Singapore data localisation requirement, strengthens breach notification to 24 hours, and adds data return/destruction on termination.",
+      references: ["PDPA 2012 s.24", "PDPA 2012 s.26A", "IM8 Data Security", "WOG IT Template Clause 18"]
+    },
+    {
+      id: "C6", title: "Termination for Convenience",
+      risk: "MEDIUM",
+      original_text: "17.1 Either party may terminate this Agreement for convenience upon ninety (90) days' written notice. In the event of termination for convenience by the Government, the Government shall pay the Contractor a termination fee equal to twenty-five percent (25%) of the remaining contract value.",
+      red_flag: "25% termination fee on remaining contract value could cost the Government hundreds of thousands if it needs to exit the contract early.",
+      issue: "A 25% termination fee on the remaining contract value is commercially excessive and unusual. For a 3-year contract worth S$2.8M, this could result in a termination fee of up to S$350,000 in the early stages. The Government should only pay for work actually performed plus reasonable documented costs.",
+      gcc_wog_comparison: "GCC Clause 55 permits termination for convenience with payment limited to: (a) value of work properly executed; (b) reasonable costs of materials ordered; and (c) reasonable demobilisation costs — with no additional termination penalty.",
+      recommendation: "REDLINE — Replace the fixed percentage termination fee with a cost-reimbursement model limited to work performed and documented demobilisation costs, consistent with GCC.",
+      suggested_redline: "17.1 The Government may terminate this Agreement for convenience at any time upon thirty (30) days' written notice to the Contractor.\n\n17.2 In the event of termination for convenience by the Government, the Government shall pay to the Contractor:\n   (a) the value of all work properly performed and accepted by the Government up to the date of termination;\n   (b) the reasonable and documented cost of materials or equipment properly ordered by the Contractor prior to notice of termination that cannot be reasonably cancelled or returned; and\n   (c) reasonable and documented demobilisation costs directly attributable to the termination,\nprovided that the total amount payable shall not exceed the total contract value and shall be reduced by any amounts already paid.\n\n17.3 For the avoidance of doubt, the Contractor shall not be entitled to any compensation for loss of anticipated profits, loss of revenue, or any other consequential losses arising from a termination for convenience.",
+      redline_note: "Removes the punitive 25% termination fee, replaces with GCC-standard cost-reimbursement only (work done + documented costs), reduces notice to 30 days, and explicitly excludes loss of profits.",
+      references: ["GCC Clause 55", "WOG IT Template Clause 22"]
+    },
+    {
+      id: "C7", title: "Governing Law",
+      risk: "LOW",
+      original_text: "21.1 This Agreement shall be governed by and construed in accordance with the laws of England and Wales.",
+      red_flag: null,
+      issue: "English law is specified as governing law. While Singapore contract law is substantially similar to English law, this nonetheless creates uncertainty for a Singapore Government contract and is inconsistent with standard practice.",
+      gcc_wog_comparison: "All Singapore Government contracts should be governed by Singapore law. GCC and WOG templates specify Singapore law as governing law without exception.",
+      recommendation: "REDLINE — Simple one-word change: replace 'England and Wales' with 'Singapore'.",
+      suggested_redline: "21.1 This Agreement shall be governed by and construed in accordance with the laws of Singapore.",
+      redline_note: "Straightforward change from English to Singapore law as required by GCC and standard government practice.",
+      references: ["GCC Clause 2", "Application of English Law Act (Singapore)"]
+    },
+    {
+      id: "C8", title: "Warranties — Fitness for Purpose",
+      risk: "LOW",
+      original_text: "9.1 The Contractor warrants that the Services will be performed with reasonable skill and care. All other warranties, express or implied, are hereby excluded to the maximum extent permitted by law.",
+      red_flag: null,
+      issue: "The exclusion of implied warranties is broadly worded. The statutory implied warranty of fitness for purpose (under the Supply of Goods Act) should be preserved, particularly given this is a bespoke IT system.",
+      gcc_wog_comparison: "WOG IT template requires the contractor to warrant that deliverables will be fit for the purpose communicated to the contractor, and that software will conform to agreed specifications for a minimum 12-month warranty period.",
+      recommendation: "REDLINE — Add fitness-for-purpose warranty and a minimum 12-month defects warranty period with right to require remedy.",
+      suggested_redline: "9.1 The Contractor warrants that:\n   (a) the Services will be performed with reasonable skill and care by suitably qualified personnel;\n   (b) the Deliverables will conform to the specifications set out in Schedule A and will be fit for the purposes communicated to the Contractor;\n   (c) the Deliverables will be free from material defects in design, materials and workmanship for a period of twelve (12) months from the date of acceptance by the Government ('Warranty Period');\n   (d) the software comprised in the Deliverables will not contain any malicious code, backdoors or undisclosed disabling mechanisms; and\n   (e) the Contractor has full right, title and authority to grant the rights granted under this Agreement and that the Deliverables do not infringe any third party intellectual property rights.",
+      redline_note: "Expands the bare 'skill and care' warranty to include fitness for purpose, 12-month defects period, security warranty against malicious code, and IP non-infringement warranty.",
+      references: ["WOG IT Template Clause 11", "Sale of Goods Act (Singapore) s.14"]
+    },
+    {
+      id: "C9", title: "Term and Renewal",
+      risk: "OK",
+      original_text: "2.1 This Agreement shall commence on the Commencement Date and shall continue for a period of three (3) years, unless earlier terminated in accordance with the terms hereof. 2.2 The Agreement may be renewed for up to two (2) further periods of one (1) year each by written agreement of both parties.",
+      red_flag: null,
+      issue: "The term and renewal provisions are generally acceptable. The renewal mechanism requires positive agreement from both parties, which preserves the Government's flexibility.",
+      gcc_wog_comparison: "Consistent with standard GCC approach. The Government should ensure that any renewal is subject to re-evaluation of performance and market testing in accordance with procurement policy.",
+      recommendation: "ACCEPT — No amendment required, though the Government should note internally that renewals should be subject to satisfactory performance review and compliance with GeBIZ procurement obligations.",
+      suggested_redline: null,
+      redline_note: null,
+      references: ["GCC Clause 5", "Government Procurement Act s.8"]
+    },
+    {
+      id: "C10", title: "Notices",
+      risk: "OK",
+      original_text: "22.1 Any notice to be given under this Agreement shall be in writing and shall be delivered by hand, sent by registered post, or transmitted by email with read receipt to the address or email address of the receiving party as set out in Schedule B.",
+      red_flag: null,
+      issue: "The notices provision is standard and acceptable.",
+      gcc_wog_comparison: "Consistent with standard GCC notice provisions.",
+      recommendation: "ACCEPT — No amendment required.",
+      suggested_redline: null,
+      redline_note: null,
+      references: ["GCC Clause 62"]
+    },
+    {
+      id: "C11", title: "Entire Agreement",
+      risk: "OK",
+      original_text: "23.1 This Agreement constitutes the entire agreement between the parties with respect to its subject matter and supersedes all prior representations, agreements and understandings, whether written or oral.",
+      red_flag: null,
+      issue: "Standard entire agreement clause. Acceptable as drafted.",
+      gcc_wog_comparison: "Standard and consistent with GCC approach.",
+      recommendation: "ACCEPT — No amendment required.",
+      suggested_redline: null,
+      redline_note: null,
+      references: ["GCC Clause 63"]
+    }
+  ]
+};
+
+const DEMO_COMPARE = {
+  summary: "Version B (Government revised draft) represents a materially improved position compared to Version A (counterparty original draft). The Government has successfully redlined the most critical provisions — IP ownership now vests in the Government, the liability cap has been increased, and the dispute resolution clause now specifies SIAC/Singapore. However, two MEDIUM-risk issues remain unresolved in Version B: the data protection clause still lacks IM8 compliance language, and the payment milestone structure has not been updated.",
+  net_assessment: "IMPROVED",
+  version_a_label: "Counterparty Original Draft (v1.0)",
+  version_b_label: "Government Revised Draft (v2.0 — AGC Redline)",
+  stats: { changed: 7, improved: 5, worsened: 0, added_b: 2, removed_b: 1, unchanged: 4 },
+  overall_recommendation: "Version B is substantially improved and the three critical HIGH-risk issues from Version A have been addressed. AGC should return Version B to the counterparty for acceptance, flagging the two remaining MEDIUM-risk items (data protection and payment terms) for further negotiation. The Government is in a reasonable position to proceed once these are resolved.",
+  diffs: [
+    {
+      id: "D1", title: "Intellectual Property — Ownership",
+      change_type: "CHANGED", risk_direction: "BETTER",
+      text_a: "All IP in Deliverables shall vest in and remain the property of the Contractor. The Government is granted a non-exclusive, non-transferable licence for internal use only.",
+      text_b: "All IP in Deliverables created under this Agreement shall vest absolutely in the Government. The Contractor retains Background IP and is granted a licence to use Government IP solely to perform its obligations.",
+      analysis: "A fundamental and correct reversal of IP ownership. Version A left the Government with only a limited licence to its own commissioned works. Version B correctly vests foreground IP in the Government while preserving the contractor's background IP — this is the standard GCC and WOG position.",
+      gcc_alignment: "Version B now fully aligns with GCC Clause 51 and the WOG IT template.",
+      recommendation: "Accept Version B — this is the correct position."
+    },
+    {
+      id: "D2", title: "Limitation of Liability",
+      change_type: "CHANGED", risk_direction: "BETTER",
+      text_a: "Contractor's total liability shall not exceed S$50,000 in any circumstances.",
+      text_b: "Contractor's liability shall not exceed 100% of total fees paid in the preceding 12 months, with carve-outs for fraud, wilful misconduct, PDPA breaches, IP infringement, and death/personal injury.",
+      analysis: "Significant improvement. The fixed S$50,000 cap in Version A was commercially absurd for a S$2.8M contract. Version B introduces a proportionate cap with appropriate carve-outs for the most serious categories of loss. This is now consistent with the GCC standard position.",
+      gcc_alignment: "Version B aligns with GCC Clause 45. The carve-outs are comprehensive and appropriate.",
+      recommendation: "Accept Version B."
+    },
+    {
+      id: "D3", title: "Dispute Resolution",
+      change_type: "CHANGED", risk_direction: "BETTER",
+      text_a: "Any dispute shall be referred to LCIA arbitration in London.",
+      text_b: "Any dispute shall be referred to SIAC arbitration in Singapore, with Singapore as the seat and one arbitrator appointed by the Chairman of SIAC.",
+      analysis: "Correct change. The original LCIA/London clause was wholly inappropriate for a Singapore Government contract. Version B is now compliant with GCC and Singapore Government standing policy on dispute resolution.",
+      gcc_alignment: "Version B now aligns with GCC Clause 58.",
+      recommendation: "Accept Version B."
+    },
+    {
+      id: "D4", title: "Data Protection",
+      change_type: "CHANGED", risk_direction: "NEUTRAL",
+      text_a: "Contractor shall take reasonable steps to protect personal data. Notification within 72 hours of a data breach.",
+      text_b: "Contractor shall comply with PDPA and implement appropriate technical and organisational measures. Notification within 48 hours. Data to be returned or destroyed on termination.",
+      analysis: "An improvement but still incomplete. Version B adds PDPA compliance language and strengthens breach notification to 48 hours. However, it still lacks: IM8 compliance requirements, data localisation (no transfer outside Singapore without consent), restriction on sub-processors, and audit rights. These are required under the GovTech Data Security template.",
+      gcc_alignment: "Version B partially aligns with PDPA obligations but falls short of GovTech WOG IT template requirements on IM8 and data localisation.",
+      recommendation: "Further amendment needed — request the Contractor accept the Government's standard Data Security Annexe incorporating IM8 requirements and a 24-hour breach notification period."
+    },
+    {
+      id: "D5", title: "Payment Terms",
+      change_type: "CHANGED", risk_direction: "NEUTRAL",
+      text_a: "50% advance payment within 14 days of execution, balance on completion.",
+      text_b: "30% advance payment within 14 days of execution, 70% on completion.",
+      analysis: "A modest improvement — the advance has been reduced from 50% to 30% — but the fundamental problem persists. There is still no milestone-based payment structure, no performance bond requirement for the advance, and no payment withholding mechanism. The Government continues to carry significant payment risk.",
+      gcc_alignment: "Still does not comply with GCC Clause 32, which limits advances to 20% with a performance bond, and requires milestone-based payment.",
+      recommendation: "Further amendment needed — restructure to full milestone-based payments with the advance capped at 10-20% and secured by a bank guarantee."
+    },
+    {
+      id: "D6", title: "Termination for Convenience",
+      change_type: "CHANGED", risk_direction: "BETTER",
+      text_a: "Either party may terminate on 90 days notice. Government must pay 25% of remaining contract value as termination fee.",
+      text_b: "Government may terminate on 30 days notice. Payment limited to work performed, materials ordered, and documented demobilisation costs. No loss of profits recoverable.",
+      analysis: "Correct and comprehensive redline. The punitive 25% termination fee has been removed entirely. Payment on termination is now limited to actual costs on a cost-reimbursement basis, consistent with GCC. The reduction of notice to 30 days improves Government flexibility.",
+      gcc_alignment: "Version B now aligns with GCC Clause 55.",
+      recommendation: "Accept Version B."
+    },
+    {
+      id: "D7", title: "Governing Law",
+      change_type: "CHANGED", risk_direction: "BETTER",
+      text_a: "Governed by the laws of England and Wales.",
+      text_b: "Governed by the laws of Singapore.",
+      analysis: "Simple but important correction. All Singapore Government contracts must be governed by Singapore law. Version B corrects this.",
+      gcc_alignment: "Version B aligns with GCC Clause 2.",
+      recommendation: "Accept Version B."
+    },
+    {
+      id: "D8", title: "Warranties",
+      change_type: "ADDED", risk_direction: "BETTER",
+      text_a: null,
+      text_b: "Contractor warrants fitness for purpose, 12-month defects warranty, no malicious code, and IP non-infringement. Contractor must remedy defects within 30 days of notice.",
+      analysis: "Correctly added by Government. Version A had no fitness-for-purpose or defects warranty. Version B introduces comprehensive warranties aligned with WOG IT template requirements.",
+      gcc_alignment: "Aligns with WOG IT Template Clause 11.",
+      recommendation: "Accept Version B addition."
+    },
+    {
+      id: "D9", title: "Advance Payment Guarantee",
+      change_type: "ADDED", risk_direction: "BETTER",
+      text_a: null,
+      text_b: "Any advance payment shall be secured by an unconditional advance payment guarantee issued by a Singapore-licensed bank, in a form approved by the Government.",
+      analysis: "Correctly added. This partially addresses the payment risk issue. Even with the guarantee, AGC should push for full milestone-based payments as noted in D5.",
+      gcc_alignment: "Consistent with GCC Clause 33.",
+      recommendation: "Accept this addition, and continue to press for full milestone-based structure."
+    },
+    {
+      id: "D10", title: "Entire Agreement / Notices / Term",
+      change_type: "UNCHANGED", risk_direction: "NEUTRAL",
+      text_a: "Standard boilerplate provisions for entire agreement, notices, and 3-year term with 2 x 1-year renewal options.",
+      text_b: "Unchanged from Version A.",
+      analysis: "These provisions were acceptable in Version A and remain unchanged in Version B. No action required.",
+      gcc_alignment: "Consistent with GCC standard boilerplate.",
+      recommendation: "Accept — no changes needed."
+    }
+  ]
+};
+
+function runDemo(type) {
+  // Switch to correct mode
+  if (type === 'compare') {
+    switchMode('compare');
+  } else {
+    switchMode('review');
+  }
+
+  // Show demo active banner
+  document.getElementById('demoBar').style.display = 'flex';
+
+  // Simulate loading then show demo data
+  showLoading(type === 'compare');
+
+  setTimeout(() => {
+    if (type === 'compare') {
+      renderCompareReport(DEMO_COMPARE, 'Version A sample text', 'Version B sample text');
+    } else {
+      renderReviewReport(DEMO_REVIEW, 'Sample IT Services Procurement Contract — GovTech Reference: ICT-2025-00142. This agreement is entered into between the Government of Singapore (Ministry of Digital Development and Information) and TechCorp Pte Ltd for the provision of data analytics platform services over a term of 3 years at a total contract value of S$2,800,000.');
+    }
+    showReport();
+
+    // Add demo watermark
+    const reportArea = document.getElementById('reportArea');
+    const watermark = document.createElement('div');
+    watermark.id = 'demoWatermark';
+    watermark.style.cssText = 'background:linear-gradient(90deg,#7a3fa0,#1a5fa8);color:white;padding:10px 20px;font-size:12px;font-weight:600;letter-spacing:0.06em;text-align:center;margin-top:16px;border-radius:4px;';
+    watermark.textContent = 'DEMO OUTPUT — This is illustrative sample data. Connect an Anthropic API key to analyse real contracts.';
+    reportArea.appendChild(watermark);
+  }, 5500);
+}
+
+function exitDemo() {
+  document.getElementById('demoBar').style.display = 'none';
+  showEmpty();
+  const wm = document.getElementById('demoWatermark');
+  if (wm) wm.remove();
+}
+
+</script>
+</body>
+</html>
